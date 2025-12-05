@@ -1,0 +1,6 @@
+email,password,role,fullName,department,employeeId,phone,picture
+admin1@tce.edu,aaaaa,Professor,Dr. Rajesh Kumar,Computer Science,T001,9876543220,
+admin2@tce.edu,bbbbb,Associate Professor,Dr. Lakshmi Devi,Information Technology,T002,9876543221,
+admin3@tce.edu,ccccc,Assistant Professor,Dr. Suresh Babu,Electronics,T003,9876543222,
+admin4@tce.edu,ddddd,HOD,Prof. Meena Kumari,Mechanical,T004,9876543223,
+admin5@tce.edu,eeeee,Professor,Dr. Venkatesh Rao,Civil,T005,9876543224,
