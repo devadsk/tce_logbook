@@ -3,6 +3,7 @@ import fs from "fs";
 import csv from "csv-parser";
 import bcrypt from "bcryptjs";
 import User from "./models/User.js";
+import Log from "./models/Log.js";
 
 // MongoDB connection
 await mongoose.connect("mongodb+srv://devasathish_db_user:12345@tceportalapp.vxker1n.mongodb.net/?retryWrites=true&w=majority&appName=tceportalapp");
@@ -30,12 +31,22 @@ fs.createReadStream("users.csv")
                     existingUser.password = hashedPassword;
                     existingUser.role = user.role || existingUser.role;
                     existingUser.department = user.department || existingUser.department;
-                    existingUser.employeeId = user.employeeId || existingUser.employeeId;
-                    existingUser.phone = user.phone || existingUser.phone;
-                    existingUser.picture = user.picture || existingUser.picture;
 
                     await existingUser.save();
-                    console.log(`🔄 Updated: ${user.email}`);
+
+                    // Propagate changes to Logs (Name Sync)
+                    // If Name changed in CSV, update all logs created by this user
+                    if (user.fullName || user.name) {
+                        const newName = user.fullName || user.name;
+                        // Match logs by creator's email (case-insensitive)
+                        // This ensures logs created by e.g. "DraftUser" are updated to "StartUser"
+                        await Log.updateMany(
+                            { createdByEmail: { $regex: new RegExp(`^${user.email}$`, "i") } },
+                            { $set: { createdBy: newName } }
+                        );
+                    }
+
+                    console.log(`🔄 Updated: ${user.email} (synced logs)`);
                     updated++;
                 } else {
                     // Create new user
@@ -47,9 +58,6 @@ fs.createReadStream("users.csv")
                         password: hashedPassword,
                         role: user.role || 'Assistant Professor',
                         department: user.department || '',
-                        employeeId: user.employeeId || '',
-                        phone: user.phone || '',
-                        picture: user.picture || '',
                     });
 
                     await newUser.save();

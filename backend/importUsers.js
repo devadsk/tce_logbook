@@ -35,9 +35,6 @@ fs.createReadStream("users.csv")
           password: hashedPassword,
           role: user.role || 'student',
           department: user.department || '',
-          employeeId: user.employeeId || '',
-          phone: user.phone || '',
-          picture: user.picture || '',
         });
 
         await newUser.save();

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
 import logsRoutes from "./routes/logs.js";
+import userRoutes from "./routes/user.js";
 
 const app = express();
 
@@ -21,6 +22,7 @@ mongoose.connect(
 // Routes
 app.use("/api", authRoutes);
 app.use("/api", logsRoutes);
+app.use("/api", userRoutes);
 
 const PORT = 5000;
 app.listen(PORT, "0.0.0.0", () => console.log(`Server running on port ${PORT}`));
