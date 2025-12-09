@@ -13,8 +13,11 @@ import {
     Image,
     ScrollView,
     Modal,
+    Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Header from '../components/Header';
 import Navigation from '../components/Navigation';
@@ -308,6 +311,35 @@ export default function LogsScreen() {
         return status === 'Published' ? '#34C759' : '#FF9500';
     };
 
+    const handleDownload = async (photoUri) => {
+        try {
+            // Check if it's a base64 image
+            if (photoUri.startsWith('data:')) {
+                const base64Code = photoUri.split('base64,')[1];
+                const filename = FileSystem.documentDirectory + `photo_${Date.now()}.jpg`;
+
+                await FileSystem.writeAsStringAsync(filename, base64Code, {
+                    encoding: FileSystem.EncodingType ? FileSystem.EncodingType.Base64 : 'base64',
+                });
+
+                await Sharing.shareAsync(filename);
+            } else {
+                // Handle remote URL
+                const filename = FileSystem.documentDirectory + `photo_${Date.now()}.jpg`;
+                const result = await FileSystem.downloadAsync(photoUri, filename);
+
+                if (result.status === 200) {
+                    await Sharing.shareAsync(result.uri);
+                } else {
+                    Alert.alert('Error', 'Failed to download photo from server');
+                }
+            }
+        } catch (error) {
+            console.error('Download error:', error);
+            Alert.alert('Error', 'Failed to download photo: ' + error.message);
+        }
+    };
+
     const renderLogItem = ({ item }) => (
         <TouchableOpacity
             style={styles.logCard}
@@ -537,6 +569,13 @@ export default function LogsScreen() {
                 />
             </View>
 
+            <TouchableOpacity
+                style={styles.fab}
+                onPress={() => router.push('/create-log')}
+            >
+                <Text style={styles.fabText}>+</Text>
+            </TouchableOpacity>
+
             <Navigation currentPage="logs" />
 
             {/* Log Details Modal */}
@@ -582,20 +621,36 @@ export default function LogsScreen() {
                                 <Text style={styles.detailLabel}>Description:</Text>
                                 <Text style={styles.detailDescription}>{selectedLog.description}</Text>
 
-                                {selectedLog.photos && selectedLog.photos.length > 0 && (
-                                    <View style={styles.detailPhotos}>
-                                        <Text style={styles.detailLabel}>Attached Photos:</Text>
-                                        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                                            {selectedLog.photos.map((photo, index) => (
-                                                <Image
-                                                    key={index}
-                                                    source={{ uri: photo }}
-                                                    style={styles.detailPhoto}
-                                                    resizeMode="cover"
-                                                />
-                                            ))}
-                                        </ScrollView>
+                                {loadingPhotos ? (
+                                    <View style={styles.photoLoading}>
+                                        <ActivityIndicator color="#003DA5" size="small" />
+                                        <Text style={styles.photoLoadingText}>Loading photos...</Text>
                                     </View>
+                                ) : (
+                                    selectedLog.photos && selectedLog.photos.length > 0 && (
+                                        <View style={styles.detailPhotos}>
+                                            <Text style={styles.detailLabel}>Attached Photos:</Text>
+                                            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                                                {selectedLog.photos.map((photo, index) => (
+                                                    <View key={index} style={styles.photoContainer}>
+                                                        <Image
+                                                            source={{ uri: photo }}
+                                                            style={styles.detailPhoto}
+                                                            resizeMode="cover"
+                                                        />
+                                                        {((userData?.email || '').toLowerCase() === (selectedLog.createdByEmail || '').toLowerCase()) && (
+                                                            <TouchableOpacity
+                                                                style={styles.downloadButton}
+                                                                onPress={() => handleDownload(photo)}
+                                                            >
+                                                                <Text style={styles.downloadText}>Download</Text>
+                                                            </TouchableOpacity>
+                                                        )}
+                                                    </View>
+                                                ))}
+                                            </ScrollView>
+                                        </View>
+                                    )
                                 )}
                             </ScrollView>
                         )}
@@ -607,6 +662,55 @@ export default function LogsScreen() {
 }
 
 const styles = StyleSheet.create({
+    photoLoading: {
+        marginTop: 20,
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    photoLoadingText: {
+        marginLeft: 10,
+        color: '#666',
+        fontSize: 14,
+    },
+    photoContainer: {
+        marginRight: 12,
+        alignItems: 'center',
+    },
+    downloadButton: {
+        marginTop: 8,
+        backgroundColor: '#E3F2FD',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 16,
+    },
+    downloadText: {
+        color: '#007AFF',
+        fontSize: 12,
+        fontWeight: '600',
+    },
+    fab: {
+        position: 'absolute',
+        width: 56,
+        height: 56,
+        alignItems: 'center',
+        justifyContent: 'center',
+        right: 20,
+        bottom: 90,
+        backgroundColor: '#003DA5',
+        borderRadius: 28,
+        elevation: 8,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 4,
+        zIndex: 1000,
+    },
+    fabText: {
+        fontSize: 32,
+        color: 'white',
+        fontWeight: 'bold',
+        marginTop: -4,
+    },
     container: {
         flex: 1,
         backgroundColor: '#F5F8FC',

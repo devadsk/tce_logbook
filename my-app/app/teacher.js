@@ -314,6 +314,13 @@ export default function TeacherDashboard() {
                             </View>
                         )}
                     </View>
+
+                    <TouchableOpacity
+                        style={styles.createButton}
+                        onPress={() => router.push('/create-log')}
+                    >
+                        <Text style={styles.createButtonText}>+ Create New Report</Text>
+                    </TouchableOpacity>
                 </View>
             </ScrollView>
 
@@ -323,6 +330,19 @@ export default function TeacherDashboard() {
 }
 
 const styles = StyleSheet.create({
+    createButton: {
+        backgroundColor: '#003DA5',
+        paddingVertical: 12,
+        borderRadius: 12,
+        alignItems: 'center',
+        marginTop: 20,
+        marginBottom: 10,
+    },
+    createButtonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
     container: {
         flex: 1,
         backgroundColor: '#F5F8FC',
